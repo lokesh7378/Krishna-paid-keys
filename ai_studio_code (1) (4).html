@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KRISHNA PAID KEYS | User Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <style>
+        :root {
+            --neon-pink: #ff007f;
+            --dark-bg: #0a0a0c;
+            --card-bg: #16161a;
+            --text-gray: #a0a0a0;
+            --gradient: linear-gradient(45deg, #ff007f, #ff5e62);
+            --glow: 0 0 15px rgba(255, 0, 127, 0.5);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--dark-bg);
+            color: white;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Loading Overlay */
+        #loader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--dark-bg); display: flex; justify-content: center;
+            align-items: center; z-index: 9999;
+        }
+        .spinner {
+            width: 50px; height: 50px; border: 5px solid #333;
+            border-top: 5px solid var(--neon-pink); border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Auth Screen */
+        .screen { display: none; padding: 20px; padding-bottom: 100px; animation: fadeIn 0.4s ease; }
+        .active-screen { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .auth-container {
+            max-width: 400px; margin: 80px auto; text-align: center;
+        }
+        .auth-card {
+            background: var(--card-bg); padding: 30px; border-radius: 20px;
+            border: 1px solid rgba(255, 0, 127, 0.3); box-shadow: var(--glow);
+        }
+        input {
+            width: 100%; background: #222; border: 1px solid #444;
+            padding: 12px 15px; border-radius: 10px; color: white;
+            margin-bottom: 15px; outline: none; transition: 0.3s;
+        }
+        input:focus { border-color: var(--neon-pink); box-shadow: 0 0 5px var(--neon-pink); }
+
+        .btn {
+            width: 100%; background: var(--gradient); border: none;
+            padding: 12px; border-radius: 10px; color: white; font-weight: 600;
+            cursor: pointer; transition: 0.3s; margin-top: 10px;
+        }
+        .btn:active { transform: scale(0.95); }
+
+        /* Dashboard UI */
+        .header { text-align: center; margin-bottom: 25px; }
+        .tool-logo { width: 80px; height: 80px; border-radius: 20px; box-shadow: var(--glow); margin-bottom: 10px; }
+        .status-badge {
+            background: rgba(0, 255, 0, 0.1); color: #00ff00; padding: 4px 12px;
+            border-radius: 50px; font-size: 12px; border: 1px solid #00ff00;
+        }
+
+        .credit-box {
+            background: var(--card-bg); border-radius: 15px; padding: 20px;
+            text-align: center; border-left: 5px solid var(--neon-pink);
+            margin-bottom: 20px; box-shadow: var(--glow);
+        }
+        .credit-box h2 { margin: 0; color: var(--neon-pink); font-size: 28px; }
+
+        .card {
+            background: var(--card-bg); border-radius: 15px; padding: 20px;
+            margin-bottom: 20px; border: 1px solid #333;
+        }
+
+        .key-item {
+            background: #222; padding: 15px; border-radius: 10px;
+            margin-top: 10px; border: 1px dashed #555; position: relative;
+        }
+        .copy-btn {
+            position: absolute; right: 10px; top: 10px; color: var(--neon-pink);
+            cursor: pointer; padding: 5px;
+        }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 70px;
+            background: #111; display: flex; justify-content: space-around;
+            align-items: center; border-top: 1px solid #333; z-index: 1000;
+        }
+        .nav-item { color: var(--text-gray); text-align: center; font-size: 12px; text-decoration: none; cursor: pointer;}
+        .nav-item i { font-size: 20px; display: block; margin-bottom: 4px; }
+        .nav-item.active { color: var(--neon-pink); text-shadow: var(--glow); }
+
+        /* Payment Section */
+        .qr-img { width: 200px; height: 200px; margin: 15px auto; display: block; border-radius: 10px; border: 2px solid var(--neon-pink); }
+        .price-tag { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #333; }
+
+        /* Toast */
+        #toast {
+            position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+            background: var(--gradient); padding: 10px 20px; border-radius: 50px;
+            font-size: 14px; opacity: 0; transition: 0.5s; z-index: 2000;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loader"><div class="spinner"></div></div>
+    <div id="toast">Message</div>
+
+    <!-- Login/Register Screen -->
+    <div id="auth-screen" class="screen active-screen">
+        <div class="auth-container">
+            <img src="https://cdn-icons-png.flaticon.com/512/8002/8002159.png" class="tool-logo" alt="Logo">
+            <h2 style="margin-top: 0;">KRISHNA PAID KEYS</h2>
+            <div class="auth-card">
+                <div id="login-form">
+                    <h3 style="margin-top:0">Login</h3>
+                    <input type="text" id="log-user" placeholder="Username">
+                    <input type="password" id="log-pass" placeholder="Password">
+                    <button class="btn" onclick="login()">LOGIN</button>
+                    <p onclick="toggleAuth(false)" style="font-size:12px; color:var(--text-gray); cursor:pointer; margin-top:15px;">New user? Register here</p>
+                </div>
+                <div id="reg-form" style="display:none">
+                    <h3 style="margin-top:0">Register</h3>
+                    <input type="text" id="reg-user" placeholder="Username">
+                    <input type="password" id="reg-pass" placeholder="Password">
+                    <button class="btn" onclick="register()">REGISTER</button>
+                    <p onclick="toggleAuth(true)" style="font-size:12px; color:var(--text-gray); cursor:pointer; margin-top:15px;">Have account? Login</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Screen -->
+    <div id="home-screen" class="screen">
+        <div class="header">
+            <img src="https://cdn-icons-png.flaticon.com/512/8002/8002159.png" class="tool-logo" alt="Logo">
+            <h2 style="margin:0">KRISHNA PAID KEYS</h2>
+            <p style="color:var(--text-gray); margin: 5px 0;">Welcome, <span id="display-name" style="color:var(--neon-pink)">User</span></p>
+            <div style="display:flex; justify-content:center; gap: 10px; margin-top:10px;">
+                <span class="status-badge" id="tool-status">ACTIVE</span>
+                <span class="status-badge" style="border-color: #ffaa00; color: #ffaa00;"><i class="fa fa-star"></i> 4.8 / 5</span>
+                <span class="status-badge" style="border-color: #00ccff; color: #00ccff;"><i class="fa fa-users"></i> <span id="online-count">452</span> Online</span>
+            </div>
+        </div>
+
+        <div class="credit-box">
+            <p style="margin:0; font-size:14px; color:var(--text-gray)">Available Credits</p>
+            <h2 id="user-credits">0</h2>
+        </div>
+
+        <div class="card">
+            <h3><i class="fa fa-key"></i> Generate License</h3>
+            <select id="key-plan" style="width:100%; background:#222; color:white; padding:12px; border-radius:10px; border:1px solid #444; margin-bottom:15px;">
+                <option value="1">1 Day Access (1 Credit)</option>
+                <option value="7">7 Day Access (3 Credits)</option>
+                <option value="15">15 Day Access (5 Credits)</option>
+                <option value="30">30 Day Access (8 Credits)</option>
+            </select>
+            <button class="btn" onclick="generateKey()">REQUEST KEY</button>
+        </div>
+
+        <div class="card">
+            <h3><i class="fa fa-history"></i> Key History</h3>
+            <div id="key-history">
+                <!-- Keys appear here -->
+                <p style="text-align:center; color:#555">No keys generated yet.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buy Credits Screen -->
+    <div id="buy-screen" class="screen">
+        <h2 style="text-align:center">Buy Credits</h2>
+        
+        <div class="card">
+            <h3>Payment Settings</h3>
+            <div id="pricing-list">
+                <div class="price-tag"><span>1 Credit</span> <span id="p1">₹149</span></div>
+                <div class="price-tag"><span>5 Credits</span> <span id="p5">₹449</span></div>
+            </div>
+            
+            <p style="margin-top:20px; font-size:14px; color:var(--text-gray)" id="pay-instructions">Scan QR or use UPI ID below</p>
+            <img src="" id="qr-preview" class="qr-img" alt="QR Code">
+            <div class="btn" id="upi-id-box" style="background:#222; border:1px dashed var(--neon-pink)" onclick="copyToClipboard(this.innerText)">loading@upi</div>
+            <p style="font-size:10px; text-align:center; margin-top:5px;">Click UPI ID to copy</p>
+        </div>
+
+        <div class="card">
+            <h3>Submit UTR</h3>
+            <input type="text" id="utr-number" placeholder="Enter 12 Digit UTR Number">
+            <input type="text" id="ss-link" placeholder="Screenshot Image Link">
+            <button class="btn" onclick="submitPayment()">SUBMIT PAYMENT</button>
+        </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav" id="main-nav" style="display:none">
+        <a class="nav-item active" onclick="showPage('home')">
+            <i class="fa fa-home"></i>Home
+        </a>
+        <a class="nav-item" onclick="showPage('buy')">
+            <i class="fa fa-shopping-cart"></i>Buy Credits
+        </a>
+        <a class="nav-item" onclick="logout()">
+            <i class="fa fa-sign-out-alt"></i>Logout
+        </a>
+    </nav>
+
+    <script>
+        // --- FIREBASE CONFIGURATION ---
+        const firebaseConfig = {
+  apiKey: "AIzaSyAIVdHfB8co9gUZEXhl5N4KVb7f3d6Uiws",
+  authDomain: "krishna-pannel.firebaseapp.com",
+  databaseURL: "https://krishna-pannel-default-rtdb.firebaseio.com",
+  projectId: "krishna-pannel",
+  storageBucket: "krishna-pannel.firebasestorage.app",
+  messagingSenderId: "706700207958",
+  appId: "1:706700207958:web:53e3d756f3ec7c170e58f7"
+};
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let currentUser = null;
+
+        // --- UTILS ---
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg; t.style.opacity = 1;
+            setTimeout(() => t.style.opacity = 0, 3000);
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text);
+            showToast("Copied to clipboard!");
+        }
+
+        // --- AUTH LOGIC ---
+        function toggleAuth(isLogin) {
+            document.getElementById('login-form').style.display = isLogin ? 'block' : 'none';
+            document.getElementById('reg-form').style.display = isLogin ? 'none' : 'block';
+        }
+
+        function register() {
+            const u = document.getElementById('reg-user').value.trim();
+            const p = document.getElementById('reg-pass').value.trim();
+            if(!u || !p) return showToast("Enter all details");
+
+            db.ref('users/' + u).once('value', s => {
+                if(s.exists()) showToast("User already exists!");
+                else {
+                    db.ref('users/' + u).set({
+                        username: u, password: p, credits: 0, status: 'active'
+                    }).then(() => {
+                        showToast("Registered! Please Login.");
+                        toggleAuth(true);
+                    });
+                }
+            });
+        }
+
+        function login() {
+            const u = document.getElementById('log-user').value.trim();
+            const p = document.getElementById('log-pass').value.trim();
+            
+            db.ref('users/' + u).once('value', s => {
+                const data = s.val();
+                if(data && data.password === p) {
+                    if(data.status === 'banned') return showToast("You are banned!");
+                    currentUser = data;
+                    localStorage.setItem('game_user', u);
+                    initApp();
+                } else {
+                    showToast("Invalid Credentials");
+                }
+            });
+        }
+
+        function logout() {
+            localStorage.removeItem('game_user');
+            location.reload();
+        }
+
+        // --- APP LOGIC ---
+        function initApp() {
+            document.getElementById('auth-screen').classList.remove('active-screen');
+            document.getElementById('home-screen').classList.add('active-screen');
+            document.getElementById('main-nav').style.display = 'flex';
+            document.getElementById('display-name').innerText = currentUser.username;
+            
+            // Listen for data updates
+            db.ref('users/' + currentUser.username).on('value', s => {
+                currentUser = s.val();
+                document.getElementById('user-credits').innerText = currentUser.credits || 0;
+            });
+
+            db.ref('settings/tool').on('value', s => {
+                const data = s.val() || {status: 'ACTIVE', onlineCount: 450};
+                document.getElementById('tool-status').innerText = data.status;
+                document.getElementById('online-count').innerText = data.onlineCount;
+            });
+
+            db.ref('settings/payment').on('value', s => {
+                const p = s.val();
+                if(p) {
+                    document.getElementById('upi-id-box').innerText = p.upiId;
+                    document.getElementById('qr-preview').src = p.qrUrl;
+                    document.getElementById('pay-instructions').innerText = p.instructions;
+                    document.getElementById('p1').innerText = "₹" + p.price1;
+                    document.getElementById('p5').innerText = "₹" + p.price5;
+                }
+            });
+
+            loadKeys();
+        }
+
+        function showPage(page) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            
+            if(page === 'home') {
+                document.getElementById('home-screen').classList.add('active-screen');
+                document.querySelectorAll('.nav-item')[0].classList.add('active');
+            } else {
+                document.getElementById('buy-screen').classList.add('active-screen');
+                document.querySelectorAll('.nav-item')[1].classList.add('active');
+            }
+        }
+
+        function generateKey() {
+            const plan = parseInt(document.getElementById('key-plan').value);
+            const costs = { 1: 1, 7: 3, 15: 5, 30: 8 };
+            const cost = costs[plan];
+
+            if(currentUser.credits < cost) return showToast("Insufficient Credits!");
+
+            const key = "KRISH-" + Math.random().toString(36).substr(2, 4).toUpperCase() + "-" + Math.random().toString(36).substr(2, 4).toUpperCase();
+            const exp = new Date();
+            exp.setDate(exp.getDate() + plan);
+
+            const keyData = {
+                key: key,
+                user: currentUser.username,
+                expiry: exp.toLocaleDateString(),
+                type: plan + " Days",
+                timestamp: Date.now()
+            };
+
+            db.ref('licenses').push(keyData);
+            db.ref('users/' + currentUser.username + '/credits').set(currentUser.credits - cost);
+            showToast("Key Generated Successfully!");
+            loadKeys();
+        }
+
+        function loadKeys() {
+            db.ref('licenses').orderByChild('user').equalTo(currentUser.username).on('value', s => {
+                const list = document.getElementById('key-history');
+                list.innerHTML = "";
+                const data = s.val();
+                if(!data) {
+                    list.innerHTML = `<p style="text-align:center; color:#555">No keys generated yet.</p>`;
+                    return;
+                }
+                Object.values(data).reverse().forEach(k => {
+                    list.innerHTML += `
+                        <div class="key-item">
+                            <i class="fa fa-copy copy-btn" onclick="copyToClipboard('${k.key}')"></i>
+                            <div style="color:var(--neon-pink); font-weight:600">${k.key}</div>
+                            <div style="font-size:11px; color:var(--text-gray)">Plan: ${k.type} | Exp: ${k.expiry}</div>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        function submitPayment() {
+            const utr = document.getElementById('utr-number').value;
+            const ss = document.getElementById('ss-link').value;
+            if(utr.length < 10) return showToast("Invalid UTR");
+
+            db.ref('payments').push({
+                username: currentUser.username,
+                utr: utr,
+                ss: ss,
+                status: 'pending',
+                timestamp: Date.now()
+            });
+            showToast("Request Submitted! Wait for approval.");
+            document.getElementById('utr-number').value = "";
+            document.getElementById('ss-link').value = "";
+        }
+
+        // Auto login
+        window.onload = () => {
+            const saved = localStorage.getItem('game_user');
+            if(saved) {
+                db.ref('users/' + saved).once('value', s => {
+                    if(s.exists()) {
+                        currentUser = s.val();
+                        initApp();
+                    }
+                    document.getElementById('loader').style.display = 'none';
+                });
+            } else {
+                document.getElementById('loader').style.display = 'none';
+            }
+        };
+    </script>
+</body>
+</html>
